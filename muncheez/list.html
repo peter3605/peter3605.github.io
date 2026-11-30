@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MUN-B1 — §11 phase two: a shared list as a static page.
+
+  The whole list is in the URL fragment (list.html#1.<payload>), written by
+  ListPageLink.swift. Fragments never leave the browser, so no server ever sees
+  the list. The policy below enforces that for this page too: with
+  default-src 'none' it cannot fetch, load or send anything — no analytics, no
+  fonts, no map tiles. Everything it shows comes from the link.
+
+  Source copy. The live copy is published to peter3605.github.io/muncheez/
+  (README, "Where the legal pages live"). Links already sent point at the live
+  URL, so never remove a format version from decode() — only add one.
+
+  The fragment is attacker-controllable: anyone can hand-craft a link. Every
+  value is written with textContent, never innerHTML; map links are built with
+  URL/URLSearchParams; decompression is capped so a tiny link cannot inflate
+  into gigabytes.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>A Muncheez list</title>
+<meta name="description" content="A ranked restaurant list, shared from Muncheez.">
+<style>
+  :root {
+    --bg: #fbfaf8;
+    --surface: #ffffff;
+    --text: #1c1a17;
+    --muted: #5f5a52;
+    --rule: #e4e0d8;
+    --accent: #9a4f16;
+    --accent-soft: #fdf3ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #171614;
+      --surface: #201e1b;
+      --text: #eceae6;
+      --muted: #a8a29a;
+      --rule: #34312c;
+      --accent: #e8a06a;
+      --accent-soft: #2a2320;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #171614;
+    --surface: #201e1b;
+    --text: #eceae6;
+    --muted: #a8a29a;
+    --rule: #34312c;
+    --accent: #e8a06a;
+    --accent-soft: #2a2320;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 42rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+  h1 { font-size: 1.85rem; line-height: 1.2; margin: 0 0 .4rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .sub { color: var(--muted); font-size: .95rem; margin: 0; }
+
+  ol { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    gap: .25rem .75rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .rank {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    text-align: right;
+    font-size: 1.1rem;
+    line-height: 1.5;
+  }
+  .name { font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
+  .where { color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
+  .note { margin: .35rem 0 0; font-style: italic; overflow-wrap: anywhere; }
+  .links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .links a {
+    display: inline-block;
+    padding: .3rem .75rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 500;
+  }
+  .links a:hover, .links a:focus-visible { text-decoration: underline; }
+
+  .message { color: var(--muted); }
+  footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1 id="title">A Muncheez list</h1>
+    <p class="sub" id="sub"></p>
+  </header>
+  <ol id="list"></ol>
+  <p class="message" id="message" hidden></p>
+  <footer>
+    <p id="footer"></p>
+  </footer>
+</main>
+<script>
+(() => {
+  "use strict";
+
+  // Generous limits on a crafted link. A real forty-place list is ~10 KB of JSON.
+  const MAX_JSON_BYTES = 1 << 20;
+  const MAX_ROWS = 500;
+  const MAX_TEXT = 300;
+
+  const STRINGS = {
+    en: {
+      untitled: "A Muncheez list",
+      count: n => n === 1 ? "1 place, ranked" : `${n} places, ranked against each other`,
+      apple: "Apple Maps",
+      google: "Google Maps",
+      empty: "This link doesn’t carry a list. It may have been cut off when it was copied — ask for it again.",
+      newer: "This list was made by a newer version of Muncheez than this page understands. Try again later.",
+      unsupported: "This browser can’t open the list. Try a current version of Safari, Chrome, Firefox or Edge.",
+      footerBefore: "Shared from ",
+      footerAfter: ". The list lives inside the link — it was never sent to a server.",
+    },
+    es: {
+      untitled: "Una lista de Muncheez",
+      count: n => n === 1 ? "1 lugar, clasificado" : `${n} lugares, clasificados entre sí`,
+      apple: "Mapas de Apple",
+      google: "Google Maps",
+      empty: "Este enlace no lleva ninguna lista. Puede que se cortara al copiarlo: pídelo de nuevo.",
+      newer: "Esta lista se hizo con una versión de Muncheez más nueva de lo que esta página entiende. Inténtalo más tarde.",
+      unsupported: "Este navegador no puede abrir la lista. Prueba con una versión actual de Safari, Chrome, Firefox o Edge.",
+      footerBefore: "Compartida desde ",
+      footerAfter: ". La lista va dentro del enlace: nunca se envió a ningún servidor.",
+    },
+  };
+
+  const lang = (navigator.languages || [navigator.language || "en"])
+    .map(l => String(l).slice(0, 2).toLowerCase())
+    .find(l => l in STRINGS) || "en";
+  const t = STRINGS[lang];
+  document.documentElement.lang = lang;
+
+  class LinkError extends Error {
+    constructor(kind) { super(kind); this.kind = kind; }
+  }
+
+  function bytesFromBase64url(s) {
+    if (!/^[A-Za-z0-9_-]+$/.test(s)) throw new LinkError("empty");
+    const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
+    let bin;
+    try { bin = atob(b64); } catch { throw new LinkError("empty"); }
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function inflateRaw(bytes) {
+    if (typeof DecompressionStream === "undefined") throw new LinkError("unsupported");
+    let stream;
+    try {
+      stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    } catch {
+      throw new LinkError("unsupported");
+    }
+    const reader = stream.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > MAX_JSON_BYTES) { reader.cancel(); throw new LinkError("empty"); }
+        chunks.push(value);
+      }
+    } catch (e) {
+      throw e instanceof LinkError ? e : new LinkError("empty");
+    }
+    const joined = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) { joined.set(c, at); at += c.length; }
+    return new TextDecoder().decode(joined);
+  }
+
+  const text = v => typeof v === "string" && v.trim() ? v.trim().slice(0, MAX_TEXT) : null;
+  const coord = (v, limit) => typeof v === "number" && isFinite(v) && Math.abs(v) <= limit ? v : null;
+
+  // Format versions. Add a case for a new one; never remove an old one —
+  // links already sent must keep opening.
+  async function decode(fragment) {
+    const dot = fragment.indexOf(".");
+    if (dot < 1) throw new LinkError("empty");
+    const version = fragment.slice(0, dot);
+    if (version !== "1") {
+      throw new LinkError(/^\d+$/.test(version) ? "newer" : "empty");
+    }
+    let data;
+    try {
+      data = JSON.parse(await inflateRaw(bytesFromBase64url(fragment.slice(dot + 1))));
+    } catch (e) {
+      throw e instanceof LinkError ? e : new LinkError("empty");
+    }
+    if (!data || data.v !== 1 || !Array.isArray(data.p)) throw new LinkError("empty");
+    const rows = data.p.slice(0, MAX_ROWS).filter(Array.isArray).map(r => ({
+      name: text(r[0]),
+      neighborhood: text(r[1]),
+      lat: coord(r[2], 90),
+      lng: coord(r[3], 180),
+      address: text(r[4]),
+      note: text(r[5]),
+    })).filter(r => r.name);
+    if (!rows.length) throw new LinkError("empty");
+    return { title: text(data.t) || t.untitled, rows };
+  }
+
+  // The same URL forms as MapLinkBuilder in the app (§11): Apple gets a name
+  // and a position; Google gets name plus address as one query, because
+  // coordinates alone drop a pin with no name on it.
+  function mapLinks(row) {
+    const hasCoord = row.lat !== null && row.lng !== null;
+    const apple = new URL("https://maps.apple.com/");
+    apple.searchParams.set("q", row.name);
+    if (hasCoord) apple.searchParams.set("ll", `${row.lat},${row.lng}`);
+
+    const where = row.address || (hasCoord ? `${row.lat},${row.lng}` : row.neighborhood);
+    const google = new URL("https://www.google.com/maps/search/");
+    google.searchParams.set("api", "1");
+    google.searchParams.set("query", where ? `${row.name}, ${where}` : row.name);
+
+    return [[t.apple, apple.href], [t.google, google.href]];
+  }
+
+  function el(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content != null) node.textContent = content;
+    return node;
+  }
+
+  function render({ title, rows }) {
+    document.title = title;
+    document.getElementById("title").textContent = title;
+    document.getElementById("sub").textContent = t.count(rows.length);
+    document.getElementById("message").hidden = true;
+
+    const list = document.getElementById("list");
+    list.replaceChildren(...rows.map((row, i) => {
+      const li = el("li");
+      li.append(el("span", "rank", String(i + 1)));
+      const body = el("div");
+      body.append(el("div", "name", row.name));
+      const where = [row.neighborhood, row.address].filter(Boolean).join(" · ");
+      if (where) body.append(el("div", "where", where));
+      if (row.note) body.append(el("p", "note", row.note));
+      const links = el("div", "links");
+      for (const [label, href] of mapLinks(row)) {
+        const a = el("a", null, label);
+        a.href = href;
+        a.rel = "noopener noreferrer";
+        a.target = "_blank";
+        links.append(a);
+      }
+      body.append(links);
+      li.append(body);
+      return li;
+    }));
+  }
+
+  function fail(kind) {
+    document.title = t.untitled;
+    document.getElementById("title").textContent = t.untitled;
+    document.getElementById("sub").textContent = "";
+    document.getElementById("list").replaceChildren();
+    const message = document.getElementById("message");
+    message.textContent = t[kind] || t.empty;
+    message.hidden = false;
+  }
+
+  async function load() {
+    try {
+      render(await decode(location.hash.replace(/^#/, "")));
+    } catch (e) {
+      fail(e instanceof LinkError ? e.kind : "empty");
+    }
+  }
+
+  const footer = document.getElementById("footer");
+  const home = el("a", null, "Muncheez");
+  // Sibling of the support page on peter3605.github.io/muncheez/; the folder
+  // itself has no index.
+  home.href = "support.html";
+  footer.append(t.footerBefore, home, t.footerAfter);
+
+  window.addEventListener("hashchange", load);
+  load();
+})();
+</script>
+</body>
+</html>
