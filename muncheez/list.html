@@ -140,6 +140,8 @@
       unsupported: "This browser can’t open the list. Try a current version of Safari, Chrome, Firefox or Edge.",
       footerBefore: "Shared from ",
       footerAfter: ". The list lives inside the link — it was never sent to a server.",
+      storeBefore: " Make your own: ",
+      store: "MyMuncheez on the App Store",
     },
     es: {
       untitled: "Una lista de Muncheez",
@@ -151,6 +153,8 @@
       unsupported: "Este navegador no puede abrir la lista. Prueba con una versión actual de Safari, Chrome, Firefox o Edge.",
       footerBefore: "Compartida desde ",
       footerAfter: ". La lista va dentro del enlace: nunca se envió a ningún servidor.",
+      storeBefore: " Haz la tuya: ",
+      store: "MyMuncheez en el App Store",
     },
   };
 
@@ -309,7 +313,13 @@
   // Sibling of the support page on peter3605.github.io/muncheez/; the folder
   // itself has no index.
   home.href = "support.html";
-  footer.append(t.footerBefore, home, t.footerAfter);
+  // A plain link, so nothing is requested until it is tapped: a badge image
+  // or a Smart App Banner would be a request. No country in the URL, so each
+  // reader gets their own storefront.
+  const store = el("a", null, t.store);
+  store.href = "https://apps.apple.com/app/id6809295749";
+  store.rel = "noopener noreferrer";
+  footer.append(t.footerBefore, home, t.footerAfter, t.storeBefore, store, ".");
 
   window.addEventListener("hashchange", load);
   load();
