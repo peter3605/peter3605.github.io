@@ -96,39 +96,58 @@
 
 <header>
   <h1>Privacy Policy</h1>
-  <p class="sub">Muncheez for iOS · Effective 21 December 2026</p>
+  <p class="sub">Muncheez for iOS · Effective 22 December 2026</p>
 </header>
 
 <div class="callout">
   <p><strong>Muncheez collects nothing.</strong> There is no account to create, no
-  server to sign in to, and no analytics. Everything you log — your places, lists,
-  visits, comparisons and notes — is stored on your device and stays there.</p>
-  <p>The rest of this page explains that in detail, including the two cases where
-  data leaves your device: an Apple Maps search, and an export you start yourself.</p>
+  server to sign in to, and no analytics tools in the app. Everything you log — your
+  places, lists, visits, comparisons and notes — is stored on your device, and the
+  developer never receives it.</p>
+  <p>The rest of this page explains that in detail, including when data does leave your
+  device: Apple Maps searches, opening a place in a maps app, anything you export or
+  share, automatic backup if you turn it on, and your device's own iOS backups.</p>
 </div>
 
 <h2>What Muncheez stores, and where</h2>
 
-<p>Muncheez keeps the following on your device only:</p>
+<p>Muncheez keeps the following on your device:</p>
 
 <ul>
-  <li>The places you log, and the lists you sort them into</li>
-  <li>Your visits, including any notes, dishes and prices you record</li>
+  <li>The places you log and the places you want to try: name, location, address,
+      cuisine, and, if you add them, who recommended the place and what they said</li>
+  <li>The lists you sort places into, and any tags you make</li>
+  <li>Your visits: the date, how it was, and any party size, occasion, notes and dishes
+      you record</li>
   <li>The head-to-head comparisons you make, which are what produce your rankings</li>
-  <li>References to photos you attach to a visit</li>
-  <li>A small number of app settings, such as your preferred maps app</li>
+  <li>Identifiers for the photos you attach to a visit, including the iCloud Photos
+      identifier when there is one, but not the photos themselves</li>
+  <li>App settings and housekeeping, such as your preferred maps app, the backup folder
+      you chose, and when a visit prompt last asked about a place</li>
 </ul>
 
-<p>None of this is transmitted anywhere. There is no Muncheez account, no Muncheez
-server, and no backup service operated by the developer. If you delete the app,
-this data is deleted with it.</p>
+<p>To show your places in Spotlight and in the Muncheez widget, the app also shares some
+details with iOS on your device: names, neighborhoods and lists, and for the widget,
+ranks and scores.</p>
+
+<p>None of this is sent to the developer. There is no Muncheez account, no Muncheez
+server, and no backup service operated by the developer. The backups iOS makes of your
+device, to iCloud or to a computer, may include the app's data.</p>
+
+<p>Deleting the app removes its data from your device. It does not remove files you
+exported, automatic backups, anything you shared, or copies in your iOS device
+backups.</p>
 
 <h2>What Muncheez does not do</h2>
 
 <ul>
   <li><strong>No accounts or logins.</strong> The app never asks who you are.</li>
-  <li><strong>No analytics or crash reporting.</strong> No usage data, no event
-      logging, no session recording, no third-party measurement SDK.</li>
+  <li><strong>No analytics or crash reporting tools.</strong> Muncheez has no usage
+      tracking, event logging, session recording or third-party measurement software.
+      Apple gives developers App Store figures such as download counts. If you've chosen
+      in iOS to share analytics with app developers, Apple may also give the developer
+      crash reports and usage figures. These don't include the places, visits or notes
+      you log.</li>
   <li><strong>No advertising and no tracking.</strong> Muncheez does not track you
       across apps or websites, and does not share anything with data brokers. The
       app's privacy manifest declares <code>NSPrivacyTracking</code> as false.</li>
@@ -141,8 +160,11 @@ this data is deleted with it.</p>
 <h2>Photos</h2>
 
 <p>When you attach a photo to a visit, Muncheez <strong>does not copy the image</strong>.
-It stores only the identifier your device uses to refer to that photo in your own
-photo library, and asks iOS to display it when needed.</p>
+It stores the identifier your device uses to refer to that photo in your own photo
+library, and asks iOS to display it when needed. If the photo is in iCloud Photos, it
+also stores the photo's iCloud Photos identifier, so the photo can be found again on a
+new device. Exports and automatic backups include these identifiers, but not the
+photos.</p>
 
 <p>The practical consequence is worth knowing: photos are never duplicated into the
 app, never uploaded, and if you delete one from your photo library it will no longer
@@ -183,6 +205,10 @@ order to return results.</p>
 Muncheez collecting anything. The developer receives no copy of your searches and has
 no access to them.</p>
 
+<p>If you tap a place's address for directions, Muncheez opens Apple Maps or Google Maps,
+whichever you chose, and passes it the place's name and its address or location. That
+app's own privacy policy applies.</p>
+
 <h2>Exports and sharing</h2>
 
 <p>Muncheez can export your data, and can share a place or a ranked list. Both are
@@ -196,8 +222,19 @@ part to a server. The page is a static file and loads nothing else, so opening i
 your list to no one: not to the developer, and not to GitHub, which hosts the page.
 Anyone you give the link to can read the list.</p>
 
-<p>Once you send data somewhere, that destination's own privacy terms apply. Nothing
-is shared automatically or in the background.</p>
+<p>Once you send data somewhere, that destination's own privacy terms apply. Muncheez
+exports or shares your log only when you ask it to, apart from automatic backup, which
+runs on its own once you turn it on.</p>
+
+<h2>Automatic backup</h2>
+
+<p>Automatic backup is off until you choose a folder. Muncheez then saves a copy of your
+data there right away, again at most once a week when you leave the app, and whenever you
+tap Back up now. The copy includes your places and their locations, visits, notes, lists,
+comparisons, saved places and who recommended them, but not your photos. If the folder is
+in iCloud Drive or another cloud service, that service stores the copy under its own
+terms. The developer never receives it. Turning off automatic backup or deleting the app
+does not delete backups already in the folder.</p>
 
 <h2>Required-reason APIs</h2>
 
@@ -214,13 +251,15 @@ anyone, including children.</p>
 
 <h2>Your rights over your data</h2>
 
-<p>Because your data never leaves your device, there is no account to close and no
+<p>Because the developer never receives your data, there is no account to close and no
 deletion request to file. You are already in full control:</p>
 
 <ul>
   <li>Delete individual places, lists or visits inside the app</li>
   <li>Export your data at any time from Settings</li>
-  <li>Delete the app to remove all of it from your device</li>
+  <li>Delete the app to remove its data from your device</li>
+  <li>Delete exports, automatic backups and iOS device backups wherever they are kept;
+      deleting the app does not remove those</li>
 </ul>
 
 <p>The developer holds no copy of your data and therefore cannot retrieve, restore or
@@ -238,7 +277,7 @@ described in the app's release notes.</p>
 <a href="mailto:peterho.dev@gmail.com">peterho.dev@gmail.com</a>.</p>
 
 <footer>
-  Muncheez for iOS · Privacy Policy · Effective 21 December 2026
+  Muncheez for iOS · Privacy Policy · Effective 22 December 2026
 </footer>
 
 </div>
